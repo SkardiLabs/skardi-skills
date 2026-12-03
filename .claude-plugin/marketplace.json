@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Agent Skills for working with Skardi, an open-source self-improving context framework. Teaches AI coding agents Skardi's patterns for building searchable context, hybrid search, graph queries, connectors, and reusing the queries that already worked instead of rewriting them.",
-    "version": "0.7.2"
+    "version": "0.7.3"
   },
   "plugins": [
     {

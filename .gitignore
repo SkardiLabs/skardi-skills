@@ -14,19 +14,19 @@ __pycache__/
 
 # Runtime artifacts of the retrieval eval fixture (setup.sh regenerates
 # all of these; only the generators and YAML sources are tracked).
-retrieval/skills/retrieval/evals/fixtures/*.db
-retrieval/skills/retrieval/evals/fixtures/*.db-shm
-retrieval/skills/retrieval/evals/fixtures/*.db-wal
-retrieval/skills/retrieval/evals/fixtures/server.log
-retrieval/skills/retrieval/evals/fixtures/server.pid
-retrieval/skills/retrieval/evals/fixtures/pipelines.rendered/
-retrieval/skills/retrieval/evals/fixtures/ctx.rendered/
+evals/retrieval/fixtures/*.db
+evals/retrieval/fixtures/*.db-shm
+evals/retrieval/fixtures/*.db-wal
+evals/retrieval/fixtures/server.log
+evals/retrieval/fixtures/server.pid
+evals/retrieval/fixtures/pipelines.rendered/
+evals/retrieval/fixtures/ctx.rendered/
 
 # Runtime artifacts of the graph-rag eval fixture (setup.sh regenerates all of
 # these; only the generators and YAML sources are tracked).
-graph-rag/skills/graph-rag/evals/fixtures/server.log
-graph-rag/skills/graph-rag/evals/fixtures/server.pid
-graph-rag/skills/graph-rag/evals/fixtures/ctx.rendered.yaml
-graph-rag/skills/graph-rag/evals/fixtures/server_large.log
-graph-rag/skills/graph-rag/evals/fixtures/server_large.pid
-graph-rag/skills/graph-rag/evals/fixtures/ctx.large.rendered.yaml
+evals/graph-rag/fixtures/server.log
+evals/graph-rag/fixtures/server.pid
+evals/graph-rag/fixtures/ctx.rendered.yaml
+evals/graph-rag/fixtures/server_large.log
+evals/graph-rag/fixtures/server_large.pid
+evals/graph-rag/fixtures/ctx.large.rendered.yaml
