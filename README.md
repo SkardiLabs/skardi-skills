@@ -271,14 +271,12 @@ Executable scripts, per-backend YAML templates, and reference docs the skill inv
 | Path | Purpose |
 |---|---|
 | `scripts/doc_cache.py` | Python standard library only, no token. `check <path>` hashes the file and reports its content type, size, the folder consent applies to (the git root, otherwise the file's folder) and the recorded decision, whether git ignores it and whether "always" may be offered; `consent <path> always\|never` records a decision for that folder and its subfolders ("always" is refused for the home folder and `/`); `upload <path> [--once]` streams a single-use ticket PUT (the ticket URL is read from stdin, never argv; it refuses a `never` folder, a missing consent without `--once`, a non-https or non-ticket URL, an unsupported type and any file git ignores); `record <path> <sha256>` notes which hash was last uploaded for the path. State is `~/.skardi/doc-cache.json` (`$SKARDI_HOME` overrides the directory), written atomically with mode `0600`. Absolute paths never leave the machine |
-| `evals/evals.json` | Seven execution cases (first read asks, an always folder, a never folder, a parsed hit read by section, a changed file sends `replaces`, a gitignored file never uploads, a home-folder file offers no "always") and three trigger cases (including that reading a README while coding does not trigger) |
 
 ### `skills/memory/`
 
 | Path | Purpose |
 |---|---|
 | `references/cli.md` | The `skardi memory` commands for an agent that has the CLI and not the MCP tools: common options (`--session`, `--workspace`, `--purpose`; `--agent` on `save` only), exit codes, the `--json` envelope, what `status` resolves from the branch, and the commands only a person runs (`rm`, `history`, `redact`, `copy`, `share`) |
-| `evals/evals.json` | 35 cases (25 run in Claude Code against a dev cluster, results in `_runs`) across the topics the agent memory plan names: anchor choice, workspace choice, consent (including a run with the skill absent, where only the MCP server's instructions carry the rule), destructive premise, handoff in both directions between the CLI and MCP, save content (links, not copies), sharing (not run yet), recall provenance (whose memory, which agent, when; not run yet), and four trigger cases. `_runs` records which were run, where, and how they scored |
 
 ### `skills/retrieval/`
 
@@ -293,3 +291,18 @@ No scripts — the skill is the procedure: `SKILL.md` is the whole skill.
 | `scripts/read_failures.py` | Groups failures by the wording Skardi itself emits — missing table, missing field, action not allowed, runtime breakage, wrong call form — and flags the ones where the same table was queried successfully afterwards. With `--index`, pairs each failure with the statement that later worked and files it as a pitfall, with both statements kept exactly as they ran, so step one of `ask.py` shows it before the next query. Failures need no volume: one row carries information |
 | `scripts/read_log.py` | Opens the audit ledger read-only and formats rows — an overview (totals, pass/fail, sessions), the last N statements, one session, failures only. Reads `statement_kind = 'query'` by default so a pipeline run cannot be counted as another instance of the question it already answers; `--kind pipeline` asks the opposite question, whether a pipeline you built is being called. Matched case-insensitively, because the column is case-sensitive and its casing changed under existing ledgers (skardi#219) — matching `= 'query'` on an older one returns zero rows and says nothing. Makes no judgements: which repeats deserve hardening is the agent's call |
 | `scripts/add_pipeline.py` | Installs one pipeline and verifies its own work — writes the YAML, runs the restart command you supply, polls `/health` and checks that `/pipelines` lists the new name, and when the restart command fails or the pipeline is not there, deletes the file and restarts again so the server is left as it was found. `--dir`, `--port` and `--restart-cmd` are required and never guessed: one pipeline that fails to plan takes the whole server down at startup |
+
+## Eval harnesses
+
+The eval harnesses live under a top-level [`evals/`](evals/) directory, one
+folder per skill, and not inside the skill directories. A host that serves a
+skill hands over every file in its directory, so harness files kept under
+`skills/` reached connected agents even though no `SKILL.md` reads them. The
+harnesses are run by hand or from CI.
+
+| Path | Purpose |
+|---|---|
+| `evals/document-cache/evals.json` | Seven execution cases (first read asks, an always folder, a never folder, a parsed hit read by section, a changed file sends `replaces`, a gitignored file never uploads, a home-folder file offers no "always") and three trigger cases (including that reading a README while coding does not trigger) |
+| `evals/memory/evals.json` | 35 cases (25 run in Claude Code against a dev cluster, results in `_runs`) across the topics the agent memory plan names: anchor choice, workspace choice, consent (including a run with the skill absent, where only the MCP server's instructions carry the rule), destructive premise, handoff in both directions between the CLI and MCP, save content (links, not copies), sharing (not run yet), recall provenance (whose memory, which agent, when; not run yet), and four trigger cases. `_runs` records which were run, where, and how they scored |
+| `evals/graph-rag/evals.json` | Nine execution cases against a seeded Apache AGE graph. `fixtures/setup.sh` starts a throwaway container and a `skardi-server`; `fixtures/setup_large.sh` builds a synthetic 50k-vertex graph for the bounds the small fixture cannot test. Both scripts resolve their inputs from their own directory |
+| `evals/retrieval/evals.json` | Five trigger cases for the skill's description. No fixture ships: the cases assume a server whose context registers the GitHub pack |

@@ -86,7 +86,7 @@ traversal as one pattern with the `WHERE` after it.
 
 This rule and the undirected-untyped one below are the two the small eval
 fixture cannot test, so they have a regression test of their own:
-`evals/fixtures/setup_large.sh` builds a synthetic 50k-vertex graph where the
+`evals/graph-rag/fixtures/setup_large.sh` builds a synthetic 50k-vertex graph where the
 recommended form answers and both of these time out. If you weaken either
 rule, run that and check it still flips.
 
