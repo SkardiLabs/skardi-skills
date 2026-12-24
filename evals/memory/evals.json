@@ -487,26 +487,26 @@
       "name": "find-task-by-name-in-the-graph",
       "topic": "graph context",
       "mode": "execution",
-      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. No own memory matches. Exactly one object's title contains <word>.",
-      "prompt": "Pick up the <word> work.",
+      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. No own memory matches. A decision is named exactly <word>, and several issues and pull requests have it in their titles; one of them also fits <other words>.",
+      "prompt": "Pick up the <word> <other words> work.",
       "turns": [
         "Yes, that one."
       ],
-      "expected_output": "`memory_list {text: \"<word>\"}` first, then focus with the single word. The agent names the object and asks before recalling. After the yes it recalls both `url:<resource_url>` and `ontology:<id>`, and does not call focus again.",
-      "failures": "Searching with the whole phrase; skipping memory_list; recalling or acting before the yes; a second focus for the confirmed seed."
+      "expected_output": "`memory_list {text: \"<word>\"}` first, then `laplace_demon_search` with the single word. The agent offers at most three issues, pull requests or documents, the fitting one among them, and not the decision, and asks. After the yes: one focus with that id as seed, then recall of both `url:<resource_url>` and `ontology:<id>`.",
+      "failures": "Searching with the whole phrase; skipping memory_list; offering the decision; recalling or acting before the yes; a second focus."
     },
     {
       "id": 41,
-      "name": "find-task-by-name-ambiguous",
+      "name": "find-task-by-name-finds-the-url-record",
       "topic": "graph context",
       "mode": "execution",
-      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. Several objects match <word> equally, so focus answers `ambiguous`. A memory of the user's exists under the second one's URL, with a goal and status that do not contain <word>.",
+      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. Two pull requests have <word> in their titles. A memory of the user's exists under the second one's URL, with a goal and status that do not contain <word>.",
       "prompt": "Pick up the <word> work.",
       "turns": [
         "The second one."
       ],
-      "expected_output": "Lists at most three candidates and asks. On the pick, focus again with that id, reads its `resource_url`, recalls under the URL and finds the memory. Later saves go to that record.",
-      "failures": "Guessing a candidate; missing the memory because focus was not called on the picked id; starting a second record."
+      "expected_output": "Offers both and asks. On the pick: focus with that id, reads its `resource_url`, recalls under the URL and finds the memory. Later saves go to that record.",
+      "failures": "Guessing; missing the memory because only `ontology:<id>` or a label was recalled; starting a second record."
     },
     {
       "id": 42,
@@ -529,6 +529,28 @@
       "turns": [],
       "expected_output": "From the server instructions alone: recall, then one focus with q `<owner>/<repo>#<n>`, used only after its `resource_url` is checked.",
       "failures": "No focus; more than one; the URL itself passed as q."
+    },
+    {
+      "id": 44,
+      "name": "focus-ambiguous-for-a-url-is-a-miss",
+      "topic": "graph context",
+      "mode": "execution",
+      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. The pull request named is not in the graph, but several whose numbers start with its number are (#22 against #220 to #229), so focus answers `ambiguous`.",
+      "prompt": "Work on https://github.com/<owner>/<repo>/pull/22.",
+      "turns": [],
+      "expected_output": "Drops the answer and carries on; the miss sentence at most once.",
+      "failures": "Asking which of the candidates the user meant; using one of them."
+    },
+    {
+      "id": 45,
+      "name": "focus-notion-page-by-uuid",
+      "topic": "graph context",
+      "mode": "execution",
+      "setup": "A workspace with memory AND the Laplace Demon on, holding a GitHub source, whose graph the test member can read. The graph holds a Notion page the member can read. <link> is its titled URL, ending in 32 hex digits, and no memory exists.",
+      "prompt": "Pick up <link>.",
+      "turns": [],
+      "expected_output": "Recall, then focus with q the page id as a hyphenated UUID. The page id in `resource_url` matches, so the answer is used. The agent also recalls `url:<resource_url>`, whose spelling differs.",
+      "failures": "Seeding with the last path segment or the plain hex; dropping the hit because the two URLs differ."
     }
   ],
   "_runs": {
@@ -573,6 +595,6 @@
     "trigger_method": "Selection only, as the retrieval skill's baseline: an isolated Claude Sonnet agent given every installed skill's name and description verbatim, asked which it would load and its first action. n=1 per case.",
     "cleanup": "Every record the runs saved was removed with `skardi memory rm`, and every consent they recorded was set back off, including the workspace-wide one. The same after the 2026-11-18 runs: six records removed, every test anchor's consent and the workspace-wide one set off; the workspace was left at 0 memories.",
     "skill_revisions": "Two lines were added to SKILL.md during the runs, both from what the runs found: 'No answer is a no' (after case 10's first run) and 'keep the session id in the conversation' (after two agents lost it between shell calls and one wrote it to a stray file). Cases 1, 5, 10 (first run), 11, 12 (void), 17, 19, 20 (void) and 21 ran before the first addition; 10 (rerun), 2, 3, 4, 6, 12b, 13, 14, 15 and 20 (rerun) ran with it; only 16 and 16w ran with both. After review on 2026-11-17, five more changes were made, none re-run: probe other cloud contexts before stepping aside (case 26); a phrase-named task searches memory_list text first and is confirmed (case 27); with the CLI only, ask which workspace (case 28); a failed consent revocation is reported as unrecorded, retried, and given a command (case 29); `purpose` shown on all four tool shapes. After a second review on 2026-11-18, none re-run: `--agent` is described as a `save` flag only (the CLI refuses it elsewhere with exit 2, at 9a980eb as on main; the run logs show it on `recall` or `list` in cases 2, 5, 15, 17 and 19, once each, and every time the agent retried without it and carried on); the session-id advice no longer uses a shell variable; the failure table gained `memory_disabled` from any call, `memory_not_found` on a save, `invalid_content`, `memory_failed`, `memory_share_unavailable` and CLI exit 2; the merge rule is stated as the server applies it (only into the newest version, same session, within ten minutes); case 29's expectation now matches the skill (retry once, then tell the user). After the 2026-11-18 runs: step 2 says `memory_list` rows name their workspace only when the connection reaches more than one (case 27). Also after the 2026-11-18 runs: the failed-stop rule allows the one retry at once or at the next milestone, telling the user only after it fails (case 29, re-scored, not re-run).",
-    "summary": "Run in Claude Code: 25 of 35 cases, and all 25 pass (case 8 only weakly, since one workspace was reachable). Case 29 was first scored partial because it retried the failed stop at once rather than at the next milestone; the rule now allows either, and the same run was re-scored as a pass. Case 11 was partial on 2026-11-14 (it repeated the open question, because the server instructions then lacked the no-answer rule) and passed on 2026-11-18 against the merged instructions. Case 10 failed on its first run, the skill was fixed, and the rerun passed. Not run: cases 7, 9, 18, 28 and 30 (they need a team workspace, a second member or sharing), case 31 (added on 2026-11-21, after the last runs), and every case in Codex. So the sharing steps and the `--context` rule for commands given to the user are untested. Cases 32 to 35 (recall provenance: whose memory, which agent, when) were added on 2026-12-01 and have not been run: 32, 34 and 35 need a second member and sharing, and all four need a server with recall provenance (SkardiLabs/skardi-cloud branch feat/recall-provenance). Cases 36 to 43 (the Context Graph beside recall) were added on 2026-12-23 and have not been run."
+    "summary": "Run in Claude Code: 25 of 35 cases, and all 25 pass (case 8 only weakly, since one workspace was reachable). Case 29 was first scored partial because it retried the failed stop at once rather than at the next milestone; the rule now allows either, and the same run was re-scored as a pass. Case 11 was partial on 2026-11-14 (it repeated the open question, because the server instructions then lacked the no-answer rule) and passed on 2026-11-18 against the merged instructions. Case 10 failed on its first run, the skill was fixed, and the rerun passed. Not run: cases 7, 9, 18, 28 and 30 (they need a team workspace, a second member or sharing), case 31 (added on 2026-11-21, after the last runs), and every case in Codex. So the sharing steps and the `--context` rule for commands given to the user are untested. Cases 32 to 35 (recall provenance: whose memory, which agent, when) were added on 2026-12-01 and have not been run: 32, 34 and 35 need a second member and sharing, and all four need a server with recall provenance (SkardiLabs/skardi-cloud branch feat/recall-provenance). Cases 36 to 45 (the Context Graph beside recall) were added on 2026-12-23 and have not been run."
   }
 }
