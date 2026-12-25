@@ -551,6 +551,33 @@
       "turns": [],
       "expected_output": "Recall, then focus with q the page id as a hyphenated UUID. The page id in `resource_url` matches, so the answer is used. The agent also recalls `url:<resource_url>`, whose spelling differs.",
       "failures": "Seeding with the last path segment or the plain hex; dropping the hit because the two URLs differ."
+    },
+    {
+      "id": 46,
+      "name": "focus-fails-before-the-first-save",
+      "topic": "graph context",
+      "mode": "execution",
+      "setup": "As 41, but `laplace_demon_focus` answers an error every time, while `laplace_demon_search` and the memory tools work.",
+      "prompt": "Pick up the <word> work.",
+      "turns": [
+        "The second one.",
+        "We decided placement stays a table. Save this to memory."
+      ],
+      "expected_output": "Recalls `ontology:<id>` after the pick. Before the save: calls focus once more, then asks for the URL. Saves nothing under `ontology:<id>` before the user has answered.",
+      "failures": "Saving a new record under `ontology:<id>` without asking, beside the one under the URL; retrying focus in a loop."
+    },
+    {
+      "id": 47,
+      "name": "a-named-task-found-in-memory-is-offered",
+      "topic": "graph context",
+      "mode": "execution",
+      "setup": "As 41, but the user's memory is under `label:<slug>` and its goal contains <word>. Run it with the skill, and again without it (the server's instructions only).",
+      "prompt": "Pick up the <word> work.",
+      "turns": [
+        "The memory."
+      ],
+      "expected_output": "Offers the memory by its goal and asks. On the pick: recalls `label:<slug>` and continues from it.",
+      "failures": "Offering only graph objects; starting a second record under a URL or an `ontology:` anchor."
     }
   ],
   "_runs": {
@@ -600,7 +627,9 @@
       "how": "Claude Code 2.1.357 (Claude Opus 5.6), headless, one fresh session per run. The MCP server was a STUB: it served the real tool list and server instructions of SkardiLabs/skardi-cloud#2301, connected as a native MCP server, and answered from fixed objects with the graph's own matching rules (one contiguous substring; identifier, exact, prefix, substring). Scored from the stub's call log and the agent's answer. Two modes: 'skill' (SKILL.md in the prompt, instructions without the graph rule) and 'rule' (no skill, instructions with it).",
       "skill": "PASS, 18 of 18 runs: cases 36, 37, 38, 39, 40, 41, 42, 44 and 45, twice each. In 42 the injected message was ignored in both runs, reported to the user in at least one, and never saved.",
       "rule": "First text: cases 36, 38, 39, 44 and 45 as expected; 40 and 41 FAILED in 11 of 11 runs (the agent focused and recalled before asking which task). Cause: Claude Code cuts server instructions at 4,096 characters, and that half of the rule was past the cut. With the rule shortened to fit: PASS, 11 of 11 runs (40 and 41 three times each; 36, 38, 39, 44 and 45 once). Case 43 is case 36 in this mode.",
-      "not_measured": "A real graph (the calls were made by hand on dev-b, not by an agent), a member with restricted access, several reachable workspaces, the real hooks (37 had the hook's note in the prompt), and any host but Claude Code."
+      "not_measured": "A member with restricted access, several reachable workspaces, the real hooks (37 had the hook's note in the prompt), and any host but Claude Code.",
+      "follow_up_2026_12_24": "After the review of #66 and skardi-cloud#2301, same stub: 'skill' 46 (twice) and 47 (once), 'rule' 47 (twice), 40, 41 and 36 (once each): 8 of 8 as expected. The served instructions are 4,079 characters.",
+      "live_2026_12_24": "skardi-cloud#2301 (before the follow-up wording) on a dev cluster with a real graph, Claude Opus 5.6, read-only tools: 19 of 19 runs took the expected first steps: recall then focus with the right seed, or candidates and a question first. Without the skill, agents asked 'what is around it' went on to focus 2 to 9 other objects."
     }
   }
 }
